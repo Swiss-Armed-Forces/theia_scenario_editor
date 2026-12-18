@@ -30,12 +30,24 @@ export interface DirectEffector extends BaseEffector {
   type: "direct";
 }
 
+// Guidance law of a launched projectile, selected by its `type` tag. Mirrors
+// ProportionalNavigation in orbat_file_schema.json, the only law so far.
+export interface ProportionalNavigation {
+  type: "proportional_navigation";
+  gain: number;
+}
+
+export type GuidanceLaw = ProportionalNavigation;
+
 export interface IndirectEffector extends BaseEffector {
   type: "indirect";
   projectile: DirectEffector;
   projectile_speed: number;
   projectile_max_dist: number;
   projectile_rcs: ConstantRcsModel;
+  // Optional like in the schema: scenarios saved before it existed lack it,
+  // and the backend then uses a default.
+  projectile_guidance?: GuidanceLaw;
 }
 
 export type Effector = DirectEffector | IndirectEffector;
@@ -348,6 +360,12 @@ export function buildDefaultIndirectGbad(
   const DEFAULT_PROJECTILE_SPEED = 300.0;
   const DEFAULT_PROJECTILE_MAX_DIST = 50_000;
   const DEFAULT_PROJECTILE_RCS = 0.1;
+  // The backend's default guidance law, set explicitly so that new launchers
+  // state their law in the saved scenario.
+  const DEFAULT_PROJECTILE_GUIDANCE: GuidanceLaw = {
+    type: "proportional_navigation",
+    gain: 4.0,
+  };
   const launcherPoint = { ...point, alt: point.alt + EFFECTOR_ALTITUDE_OFFSET };
   return {
     target_id,
@@ -373,6 +391,7 @@ export function buildDefaultIndirectGbad(
       projectile_speed: DEFAULT_PROJECTILE_SPEED,
       projectile_max_dist: DEFAULT_PROJECTILE_MAX_DIST,
       projectile_rcs: { rcs: DEFAULT_PROJECTILE_RCS },
+      projectile_guidance: { ...DEFAULT_PROJECTILE_GUIDANCE },
     },
   };
 }
